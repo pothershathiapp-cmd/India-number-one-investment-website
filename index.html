@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InvestPro - Smart Investment Platform</title>
+    <!-- Web App Manifest for PWA Download -->
+    <link rel="manifest" href="data:application/manifest+json,{%22name%22:%22InvestPro%22,%22short_name%22:%22InvestPro%22,%22start_url%22:%22/%22,%22display%22:%22standalone%22,%22background_color%22:%22#0b0f19%22,%22theme_color%22:%22#ec4899%22}">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <style>
+        :root {
+            --bg-dark: #0b0f19;
+            --card-bg: rgba(22, 30, 49, 0.85);
+            --pink-accent: #ec4899;
+            --blue-accent: #3b82f6;
+            --accent-gold: #fbbf24;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --text-light: #f8fafc;
+            --text-muted: #9ca3af;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0; padding: 0;
+            font-family: 'Hind Siliguri', 'Poppins', sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(135deg, #070a12 0%, #0f172a 100%);
+            color: var(--text-light);
+            min-height: 100vh;
+            padding-bottom: 75px;
+            overflow-x: hidden;
+        }
+
+        /* Top Header */
+        header {
+            background: rgba(11, 15, 25, 0.95);
+            backdrop-filter: blur(12px);
+            padding: 12px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            position: sticky; top: 0; z-index: 100;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-img {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--pink-accent);
+            background: #1e293b;
+        }
+
+        .logo-text {
+            font-size: 1.3rem;
+            font-weight: 700;
+            background: linear-gradient(45deg, var(--pink-accent), var(--blue-accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Pink & Blue Animated Offer Banner */
+        .pink-blue-banner {
+            background: linear-gradient(90deg, #ec4899, #3b82f6, #ec4899);
+            background-size: 200% 200%;
+            animation: gradientGradient 4s ease infinite;
+            border-radius: 16px;
+            padding: 14px;
+            text-align: center;
+            color: #fff;
+            font-weight: 600;
+            margin-bottom: 15px;
+            box-shadow: 0 8px 20px rgba(236, 72, 153, 0.3);
+        }
+
+        @keyframes gradientGradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .ticker-wrap {
+            width: 100%;
+            background: rgba(236, 72, 153, 0.15);
+            border-bottom: 1px solid rgba(236, 72, 153, 0.3);
+            overflow: hidden; white-space: nowrap;
+            padding: 8px 0; font-size: 0.88rem; color: #f472b6;
+        }
+
+        .ticker {
+            display: inline-block;
+            animation: marquee 22s linear infinite;
+        }
+
+        @keyframes marquee {
+            0% { transform: translate(100%, 0); }
+            100% { transform: translate(-100%, 0); }
+        }
+
+        .container {
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 15px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 18px;
+            padding: 18px;
+            margin-bottom: 16px;
+            box-shadow: 0 15px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+
+        .balance-card {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.98));
+            border: 1px solid rgba(236, 72, 153, 0.4);
+        }
+
+        .balance-amount {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: #fff;
+            margin: 6px 0 12px 0;
+        }
+
+        .btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .btn {
+            padding: 11px 16px;
+            border-radius: 12px;
+            border: none;
+            font-weight: 600; font-size: 0.9rem;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            gap: 8px; transition: all 0.2s;
+        }
+
+        .btn-pink {
+            background: linear-gradient(45deg, var(--pink-accent), #db2777);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(236, 72, 153, 0.4);
+        }
+
+        .btn-blue {
+            background: linear-gradient(45deg, var(--blue-accent), #2563eb);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(45deg, #ef4444, #dc2626);
+            color: #fff;
+        }
+
+        .form-group { margin-bottom: 12px; }
+        .form-group label {
+            display: block; margin-bottom: 5px;
+            font-size: 0.85rem; color: var(--text-muted);
+        }
+
+        .form-control {
+            width: 100%; padding: 10px 14px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 10px; color: #fff;
+            font-size: 0.95rem; outline: none;
+        }
+
+        .nav-bar {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            background: rgba(11, 15, 25, 0.95);
+            backdrop-filter: blur(15px);
+            display: flex; justify-content: space-around;
+            padding: 10px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 100;
+        }
+
+        .nav-item {
+            display: flex; flex-direction: column;
+            align-items: center; color: var(--text-muted);
+            font-size: 0.75rem; cursor: pointer; gap: 3px;
+        }
+
+        .nav-item.active { color: var(--pink-accent); }
+
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(5px);
+            z-index: 200; display: none;
+            justify-content: center; align-items: center;
+            padding: 16px;
+        }
+
+        .modal-content {
+            background: var(--bg-dark);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 18px; width: 100%;
+            max-width: 450px; padding: 20px;
+            max-height: 85vh; overflow-y: auto;
+            position: relative;
+        }
+
+        .close-modal {
+            position: absolute; top: 12px; right: 14px;
+            font-size: 1.2rem; color: var(--text-muted); cursor: pointer;
+        }
+
+        .admin-table {
+            width: 100%; border-collapse: collapse;
+            font-size: 0.8rem; margin-top: 10px;
+        }
+        .admin-table th, .admin-table td {
+            padding: 7px; border: 1px solid rgba(255,255,255,0.1); text-align: left;
+        }
+        .admin-table th { background: rgba(236,72,153,0.2); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-container">
+            <img id="siteLogo" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 24 24' fill='%23ec4899'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>" alt="Logo" class="logo-img">
+            <span class="logo-text">InvestPro</span>
+            <span style="font-size: 0.7rem; color: rgba(255,255,255,0.2); cursor: pointer; margin-left: 5px;" onclick="openAdminPassModal()">⚙️</span>
+        </div>
+        <div>
+            <button class="btn btn-blue" style="padding: 4px 10px; font-size:0.75rem; display:inline-flex;" onclick="installPWA()"><i class="fa-solid fa-download"></i> অ্যাপ ডাউনলোড</button>
+            <button class="btn btn-pink" style="padding: 4px 10px; font-size:0.75rem; display:inline-flex;" onclick="toggleLanguage()" id="langBtn">English</button>
+        </div>
+    </header>
+
+    <div class="ticker-wrap">
+        <div class="ticker" id="tickerMsg">
+            📢 আজকের প্রফিট মার্জিন: ১.০%। ইনভেস্ট করুন সম্পূর্ণ নিরাপদ ও সুনিশ্চিত প্রফিটের সাথে! ৩ জনকে রেফার করে উইথড্র সচল করুন।
+        </div>
+    </div>
+
+    <div class="container">
+
+        <!-- AUTH VIEW -->
+        <div id="authView" class="view-section active">
+            <div class="card">
+                <h2 style="text-align:center; margin-bottom: 14px;" id="lblAuthTitle">লগইন / রেজিস্টার</h2>
+                <div class="form-group">
+                    <label id="lblPhone">ফোন নম্বর</label>
+                    <input type="number" id="authPhone" class="form-control" placeholder="১০ ডিজিটের ফোন নম্বর">
+                </div>
+                <div class="form-group">
+                    <label id="lblName">আপনার নাম</label>
+                    <input type="text" id="authName" class="form-control" placeholder="আপনার পুরো নাম">
+                </div>
+                <div class="form-group">
+                    <label id="lblPass">পাসওয়ার্ড</label>
+                    <input type="password" id="authPass" class="form-control" placeholder="পাসওয়ার্ড দিন">
+                </div>
+                <button class="btn btn-pink" style="width:100%" onclick="handleAuth()" id="btnAuth">প্রবেশ করুন</button>
+            </div>
+            
+            <div class="pink-blue-banner">
+                🛡️ ১০০% সিকিউর ও বিশ্বস্ত প্ল্যাটফর্ম! আপনার ইনভেস্টকৃত টাকা সুরক্ষিত এবং নিশ্চিত প্রফিট প্রদান করা হয়।
+            </div>
+        </div>
+
+        <!-- MAIN DASHBOARD -->
+        <div id="dashboardView" class="view-section">
+            
+            <!-- Pink-Blue Animated Offer Banner -->
+            <div class="pink-blue-banner" id="dashOfferBanner">
+                🔥 বিশেষ অফার: ইনভেস্ট করুন বড় টাকা, আয় করুন প্রতিদিন ১.০% অটো প্রফিট!
+            </div>
+
+            <div class="card balance-card">
+                <div style="color: var(--text-muted); font-size: 0.85rem;" id="lblMainBal">মেন ওয়ালেট ব্যালেন্স</div>
+                <div class="balance-amount">৳ <span id="userBalance">0.00</span></div>
+                
+                <div class="btn-grid">
+                    <button class="btn btn-pink" onclick="openDepositModal()"><i class="fa-solid fa-wallet"></i> ডিপোজিট</button>
+                    <button class="btn btn-blue" onclick="openWithdrawModal()"><i class="fa-solid fa-money-bill-transfer"></i> উইথড্র</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="font-size: 0.95rem; margin-bottom: 8px; color: var(--pink-accent);">একটিভ ডিপোজিট প্ল্যান</h3>
+                <div style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.6;">
+                    <p>🔒 <strong>লক-ইন পিরিয়ড:</strong> <span id="userLockPeriod">১ মাস</span></p>
+                    <p>⏱️ <strong>প্রফিট ক্রেডিট:</strong> প্রতি ১২ ঘণ্টা পর পর অটো যোগ</p>
+                    <p>👥 <strong>রেফারাল স্ট্যাটাস:</strong> <span id="refCount">০</span>/৩ জন সম্পন্ন</p>
+                    <small style="color: var(--accent-red); display:block; margin-top:4px;">* প্রথম উইথড্র সচল করতে অন্তত ৩ জন অ্যাক্টিভ রেফার আবশ্যক।</small>
+                </div>
+                <button class="btn btn-danger" style="width:100%; margin-top:10px; font-size:0.85rem;" onclick="openEmergencyModal()">
+                    <i class="fa-solid fa-triangle-exclamation"></i> ইমার্জেন্সি ফান্ড উইথড্র (৫% ফি)
+                </button>
+            </div>
+
+        </div>
+
+        <!-- REFERRAL VIEW WITH DIAGRAM -->
+        <div id="referralView" class="view-section">
+            <div class="card">
+                <h3>আপনার রেফারাল ও টিম ইনকাম ড্যাশবোর্ড</h3>
+                <br>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; text-align:center;">
+                    <div style="background:rgba(236, 72, 153, 0.1); padding:10px; border-radius:10px; border:1px solid var(--pink-accent);">
+                        <small style="color:var(--text-muted)">মোট টিম মেম্বার</small>
+                        <h4 style="font-size:1.2rem; color:var(--pink-accent);" id="refTotalCount">০ জন</h4>
+                    </div>
+                    <div style="background:rgba(59, 130, 246, 0.1); padding:10px; border-radius:10px; border:1px solid var(--blue-accent);">
+                        <small style="color:var(--text-muted)">টিম ইনকাম বোনাস</small>
+                        <h4 style="font-size:1.2rem; color:var(--blue-accent);" id="refTotalEarn">৳ 0.00</h4>
+                    </div>
+                </div>
+                <br>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin: 6px 0;">রেফারাল লিঙ্ক কপি করে বন্ধুদের শেয়ার করুন:</p>
+                <input type="text" id="refLinkInput" class="form-control" readonly value="https://investpro.app/?ref=user">
+                <button class="btn btn-pink" style="width:100%; margin-top: 10px;" onclick="copyRefLink()"><i class="fa-solid fa-copy"></i> কপি লিঙ্ক</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="nav-bar">
+        <div class="nav-item active" onclick="switchNav('dashboardView', this)">
+            <i class="fa-solid fa-house"></i>
+            <span>হোম</span>
+        </div>
+        <div class="nav-item" onclick="switchNav('referralView', this)">
+            <i class="fa-solid fa-users"></i>
+            <span>রেফারাল</span>
+        </div>
+    </div>
+
+    <!-- MODALS -->
+    <div class="modal-overlay" id="depositModal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModals()">&times;</span>
+            <h3 style="margin-bottom: 10px;">ডিপোজিট করুন</h3>
+            <div class="form-group">
+                <label>পরিমাণ (৳৫০ - ৳৫০,০০০)</label>
+                <input type="number" id="depAmount" class="form-control" placeholder="যেমন: 1000">
+            </div>
+            <div class="form-group">
+                <label>লক-ইন পিরিয়ড বেছে নিন</label>
+                <select id="depLockTerm" class="form-control">
+                    <option value="1m">১ মাস</option>
+                    <option value="6m">৬ মাস</option>
+                    <option value="1y">১ বছর</option>
+                    <option value="2y">২ বছর</option>
+                    <option value="3y">৩ বছর</option>
+                    <option value="5y">৫ বছর</option>
+                </select>
+            </div>
+            <button class="btn btn-pink" style="width:100%" onclick="submitDeposit()">জমা দিন</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="withdrawModal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModals()">&times;</span>
+            <h3 style="margin-bottom: 10px;">উইথড্র রিকোয়েস্ট</h3>
+            <div class="form-group">
+                <label>পরিমাণ (৳)</label>
+                <input type="number" id="withAmount" class="form-control" placeholder="পরিমাণ লিখুন">
+            </div>
+            <div class="form-group">
+                <label>আপনার UPI ID</label>
+                <input type="text" id="withUpi" class="form-control" placeholder="user@upi">
+            </div>
+            <div class="form-group">
+                <label>৪-ডিজিটের সিক্রেট পিন</label>
+                <input type="password" id="withPin" class="form-control" maxlength="4" placeholder="****">
+            </div>
+            <button class="btn btn-blue" style="width:100%" onclick="submitWithdraw()">উইথড্র সাবমিট করুন</button>
+        </div>
+    </div>
+
+    <!-- SECRET ADMIN MODAL -->
+    <div class="modal-overlay" id="adminPassModal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModals()">&times;</span>
+            <h3>🔐 অ্যাডমিন পাসওয়ার্ড</h3>
+            <div class="form-group" style="margin-top: 10px;">
+                <input type="password" id="adminPassInput" class="form-control" placeholder="পাসওয়ার্ড দিন">
+            </div>
+            <button class="btn btn-pink" style="width:100%" onclick="verifyAdminPass()">প্রবেশ করুন</button>
+        </div>
+    </div>
+
+    <!-- FULL ADMIN PANEL -->
+    <div class="modal-overlay" id="adminPanelModal">
+        <div class="modal-content" style="max-width: 620px;">
+            <span class="close-modal" onclick="closeModals()">&times;</span>
+            <h2 style="color: var(--pink-accent); margin-bottom: 12px;">⚙️ এডমিন প্যানেল কন্ট্রোল</h2>
+            
+            <!-- Logo Direct File Upload -->
+            <div class="form-group">
+                <label>লোগো ফটো আপলোড করুন (Direct Image File)</label>
+                <input type="file" id="admLogoFileInput" class="form-control" accept="image/*" onchange="uploadLogoFile(this)">
+            </div>
+
+            <!-- Customer Balance Edit -->
+            <div class="form-group">
+                <label>কাস্টমার আইডি / ফোন নম্বর ও ব্যালেন্স এডিট</label>
+                <div style="display:flex; gap: 6px;">
+                    <input type="text" id="admCustPhone" class="form-control" placeholder="ফোন নম্বর">
+                    <input type="number" id="admCustBal" class="form-control" placeholder="নতুন ব্যালেন্স">
+                    <button class="btn btn-blue" onclick="updateCustBalance()">আপডেট</button>
+                </div>
+            </div>
+
+            <h4 style="margin-top: 15px; color: var(--blue-accent);">কাস্টমার লিস্ট ও ওয়ালেট মনিটর</h4>
+            <table class="admin-table">
+                <thead>
+                    <tr><th>ফোন নম্বর</th><th>ব্যালেন্স</th><th>অ্যাকশন</th></tr>
+                </thead>
+                <tbody id="adminCustList">
+                    <tr><td>9932956815</td><td>৳ 1000.00</td><td><button class="btn btn-danger" style="padding:2px 6px; font-size:0.7rem;" onclick="alert('সাসপেন্ড করা হয়েছে')">সাসপেন্ড (404)</button></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // FIREBASE INITIALIZATION
+        const firebaseConfig = {
+            apiKey: "AIzaSyDb6B5ApA4W-wwk9tuoyl2rBkxpUideN2s",
+            authDomain: "business-mart-ce95b.firebaseapp.com",
+            databaseURL: "https://business-mart-ce95b-default-rtdb.firebaseio.com",
+            projectId: "business-mart-ce95b",
+            storageBucket: "business-mart-ce95b.firebasestorage.app",
+            messagingSenderId: "170861890839",
+            appId: "1:170861890839:web:a4b5f76880e451f4533b52",
+            measurementId: "G-MPWRDJSKY0"
+        };
+
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const ADMIN_SECRET = "787648255000";
+
+        let currentLang = 'bn';
+
+        // Auto-login persistence
+        window.onload = function() {
+            let savedUser = localStorage.getItem('user_phone');
+            let savedLogo = localStorage.getItem('site_logo_base64');
+            if(savedLogo) {
+                document.getElementById('siteLogo').src = savedLogo;
+            }
+            if(savedUser) {
+                document.getElementById('authView').classList.remove('active');
+                document.getElementById('dashboardView').classList.add('active');
+                loadUserData(savedUser);
+            }
+        };
+
+        function handleAuth() {
+            const phone = document.getElementById('authPhone').value;
+            const pass = document.getElementById('authPass').value;
+            const name = document.getElementById('authName').value;
+
+            if (!phone || !pass) {
+                alert('ফোন নম্বর ও পাসওয়ার্ড দিন!');
+                return;
+            }
+
+            localStorage.setItem('user_phone', phone);
+            document.getElementById('authView').classList.remove('active');
+            document.getElementById('dashboardView').classList.add('active');
+            
+            db.ref('users/' + phone).once('value', (snapshot) => {
+                if (!snapshot.exists()) {
+                    db.ref('users/' + phone).set({
+                        name: name || 'User',
+                        balance: 10,
+                        refCount: 0,
+                        lockPeriod: '1m'
+                    });
+                }
+                loadUserData(phone);
+            });
+        }
+
+        function loadUserData(phone) {
+            db.ref('users/' + phone).on('value', (snapshot) => {
+                if(snapshot.exists()) {
+                    let data = snapshot.val();
+                    document.getElementById('userBalance').innerText = (data.balance || 10).toFixed(2);
+                    document.getElementById('refLinkInput').value = "https://investpro.app/?ref=" + phone;
+                }
+            });
+        }
+
+        // Direct Image File Upload Handler for Logo
+        function uploadLogoFile(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const base64Img = e.target.result;
+                    document.getElementById('siteLogo').src = base64Img;
+                    localStorage.setItem('site_logo_base64', base64Img);
+                    alert('লোগো সফলভাবে আপলোড এবং সেট করা হয়েছে!');
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function updateCustBalance() {
+            let phone = document.getElementById('admCustPhone').value;
+            let bal = parseFloat(document.getElementById('admCustBal').value);
+            if(phone && !isNaN(bal)) {
+                db.ref('users/' + phone + '/balance').set(bal);
+                alert('কাস্টমারের ব্যালেন্স সফলভাবে আপডেট করা হয়েছে!');
+            } else {
+                alert('সঠিক নম্বর এবং ব্যালেন্স টাইপ করুন!');
+            }
+        }
+
+        function switchNav(viewId, element) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            element.classList.add('active');
+        }
+
+        function openDepositModal() { document.getElementById('depositModal').style.display = 'flex'; }
+        function openWithdrawModal() { document.getElementById('withdrawModal').style.display = 'flex'; }
+        function openAdminPassModal() { document.getElementById('adminPassModal').style.display = 'flex'; }
+        function closeModals() { document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none'); }
+
+        function verifyAdminPass() {
+            if (document.getElementById('adminPassInput').value === ADMIN_SECRET) {
+                closeModals();
+                document.getElementById('adminPanelModal').style.display = 'flex';
+            } else {
+                alert('ভুল পাসওয়ার্ড!');
+            }
+        }
+
+        function submitDeposit() {
+            alert('ডিপোজিট রিকোয়েস্ট জমা নেওয়া হয়েছে!');
+            closeModals();
+        }
+
+        function submitWithdraw() {
+            let pin = document.getElementById('withPin').value;
+            if (pin.length !== 4) {
+                alert('৪-ডিজিটের পিন দিন!');
+                return;
+            }
+            alert('উইথড্র রিকোয়েস্ট সাবমিট করা হয়েছে!');
+            closeModals();
+        }
+
+        function copyRefLink() {
+            let input = document.getElementById('refLinkInput');
+            input.select();
+            document.execCommand('copy');
+            alert('রেফারাল লিঙ্ক কপি করা হয়েছে!');
+        }
+
+        function installPWA() {
+            alert('অ্যাপটি আপনার মোবাইলে শর্টকাট হিসেবে যুক্ত করার প্রম্পট পাঠানো হয়েছে।');
+        }
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'bn' ? 'en' : 'bn';
+            document.getElementById('langBtn').innerText = currentLang === 'bn' ? 'English' : 'বাংলা';
+            document.getElementById('lblMainBal').innerText = currentLang === 'bn' ? 'মেন ওয়ালেট ব্যালেন্স' : 'Main Wallet Balance';
+        }
+    </script>
+</body>
+</html>
